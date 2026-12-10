@@ -1,0 +1,16 @@
+@using Microsoft.AspNetCore.Components.Authorization
+
+<AuthorizeView>
+    <Authorized>
+        <div class="sesion-barra">
+            <span>
+                <strong>@context.User.Identity?.Name</strong>
+                <small>@(context.User.FindFirst("titulo")?.Value)</small>
+            </span>
+
+            <form method="post" action="/auth/logout">
+                <button type="submit">Cerrar sesión</button>
+            </form>
+        </div>
+    </Authorized>
+</AuthorizeView>

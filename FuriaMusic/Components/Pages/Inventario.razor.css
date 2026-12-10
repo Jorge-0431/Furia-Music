@@ -1,0 +1,219 @@
+/* Estilos solo para la página de inventario.
+   Usan el color de texto del tema (currentColor), así que se ven bien
+   tanto en modo claro como en modo oscuro. */
+
+.pagina {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 1.5rem 1rem 3rem;
+}
+
+.encabezado h1 {
+    margin: 0 0 0.25rem;
+}
+
+.encabezado p {
+    margin: 0;
+    opacity: 0.7;
+}
+
+.barra {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin: 1.5rem 0 1rem;
+}
+
+.barra input {
+    flex: 1 1 220px;
+}
+
+/* Campos */
+input,
+select,
+textarea {
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+    border-radius: 6px;
+    padding: 0.55rem 0.7rem;
+    box-sizing: border-box;
+}
+
+select option {
+    color: CanvasText;
+    background: Canvas;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+/* Botones */
+button {
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 1px solid color-mix(in srgb, currentColor 55%, transparent);
+    border-radius: 6px;
+    padding: 0.5rem 0.9rem;
+    cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+    background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+button.principal {
+    font-weight: 600;
+    border-color: currentColor;
+    background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+button.peligro {
+    font-weight: 600;
+    border-color: currentColor;
+}
+
+/* Avisos */
+.aviso {
+    margin: 1rem 0;
+    padding: 0.7rem 1rem;
+    border-left: 4px solid currentColor;
+    background: color-mix(in srgb, currentColor 8%, transparent);
+    border-radius: 0 6px 6px 0;
+}
+
+.aviso-error {
+    font-weight: 600;
+}
+
+/* Formulario */
+.formulario {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    margin: 1.5rem 0;
+    padding: 1.25rem;
+    border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    border-radius: 8px;
+}
+
+.formulario h2 {
+    margin: 0;
+}
+
+.ancho {
+    grid-column: 1 / -1;
+}
+
+.campo label {
+    display: block;
+    margin-bottom: 0.3rem;
+    font-size: 0.9rem;
+}
+
+.campo input:not([type="checkbox"]),
+.campo select,
+.campo textarea {
+    width: 100%;
+}
+
+.campo textarea {
+    resize: vertical;
+}
+
+.campo small {
+    display: block;
+    margin-top: 0.25rem;
+    opacity: 0.7;
+}
+
+.campo-check {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.campo-check label {
+    margin: 0;
+}
+
+.botones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+/* Tabla */
+.tabla-scroll {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th,
+td {
+    text-align: left;
+    padding: 0.7rem 0.5rem;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+    vertical-align: middle;
+}
+
+th {
+    font-size: 0.9rem;
+    font-weight: 600;
+    opacity: 0.75;
+}
+
+td small {
+    opacity: 0.7;
+}
+
+th.num,
+td.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+td.acciones {
+    text-align: right;
+    white-space: nowrap;
+}
+
+td.acciones button,
+td.acciones span {
+    margin-left: 0.4rem;
+}
+
+@media (max-width: 600px) {
+    td.acciones {
+        white-space: normal;
+    }
+}
+
+/* Productos sin stock */
+tr.fila-agotada td:first-child {
+    box-shadow: inset 4px 0 0 currentColor;
+}
+
+.sin-stock {
+    display: inline-block;
+    padding: 0.15rem 0.7rem;
+    border: 2px solid currentColor;
+    border-radius: 999px;
+    font-weight: 700;
+}

@@ -1,0 +1,58 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <ResourcePreloader />
+    <link rel="stylesheet" href="@Assets["lib/bootstrap/dist/css/bootstrap.min.css"]" />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <link rel="stylesheet" href="@Assets["FuriaMusic.styles.css"]" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <ImportMap />
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <HeadOutlet />
+
+    <script>
+        function aplicarTema(tema) {
+            const html = document.documentElement;
+            html.setAttribute('data-theme', tema);
+            html.setAttribute('data-bs-theme', tema);
+            localStorage.setItem('tema', tema);
+            document.querySelector('.switch-tema')?.setAttribute('aria-checked', tema === 'dark');
+        }
+
+        function cambiarTema() {
+            const actual = document.documentElement.getAttribute('data-theme');
+            aplicarTema(actual === 'dark' ? 'light' : 'dark');
+        }
+
+        (function () {
+            const guardado = localStorage.getItem('tema');
+            const oscuro = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            aplicarTema(guardado ?? (oscuro ? 'dark' : 'light'));
+
+            // Si Blazor borra los atributos al navegar, se vuelven a poner
+            new MutationObserver(function () {
+                const tema = localStorage.getItem('tema');
+                const html = document.documentElement;
+                if (tema && (html.getAttribute('data-theme') !== tema ||
+                            html.getAttribute('data-bs-theme') !== tema)) {
+                    aplicarTema(tema);
+                }
+            }).observe(document.documentElement, {
+                attributes: true,
+                attributeFilter: ['data-theme', 'data-bs-theme']
+            });
+        })();
+    </script>
+</head>
+
+<body>
+    <Routes />
+    <ReconnectModal />
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+
+</html>

@@ -1,0 +1,380 @@
+@page "/inventario"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin")]
+@rendermode InteractiveServer
+@using Microsoft.EntityFrameworkCore
+@inject IDbContextFactory<FuriaDbContext> DbFactory
+
+<PageTitle>Inventario | Furia Music</PageTitle>
+
+<div class="pagina">
+    <header class="encabezado">
+        <h1>Inventario</h1>
+        <p>Los productos de esta lista son los que aparecen en la tienda.</p>
+    </header>
+
+    @if (!string.IsNullOrEmpty(mensaje))
+    {
+        <p class="aviso" role="status">@mensaje</p>
+    }
+
+    @if (!string.IsNullOrEmpty(error))
+    {
+        <p class="aviso aviso-error" role="alert">@error</p>
+    }
+
+    @if (mostrarFormulario)
+    {
+        <form class="formulario" @onsubmit="Guardar" @onsubmit:preventDefault>
+            <h2 class="ancho">@(form.Id == 0 ? "Agregar producto" : "Editar producto")</h2>
+
+            <div class="campo ancho">
+                <label for="nombre">Nombre</label>
+                <input id="nombre" maxlength="150" @bind="form.Nombre" />
+            </div>
+
+            <div class="campo">
+                <label for="categoria">Categoría</label>
+                <select id="categoria" @bind="form.Categoria">
+                    @foreach (var c in categorias)
+                    {
+                        <option value="@c">@c</option>
+                    }
+                </select>
+            </div>
+
+            <div class="campo">
+                <label for="precio">Precio (MXN)</label>
+                <input id="precio" type="number" min="0" step="0.01" @bind="form.Precio" />
+            </div>
+
+            <div class="campo">
+                <label for="stock">Piezas en stock</label>
+                <input id="stock" type="number" min="0" step="1" @bind="form.Stock" />
+            </div>
+
+            <div class="campo">
+                <label for="imagen">Imagen</label>
+                <input id="imagen" maxlength="200" placeholder="images/guitarra.jpg" @bind="form.Imagen" />
+                <small>Ruta de la imagen dentro de wwwroot.</small>
+            </div>
+
+            <div class="campo ancho">
+                <label for="descripcion">Descripción</label>
+                <textarea id="descripcion" rows="3" maxlength="300" @bind="form.Descripcion"></textarea>
+            </div>
+
+            <div class="campo ancho campo-check">
+                <input id="nuevo" type="checkbox" @bind="form.Nuevo" />
+                <label for="nuevo">Mostrar la insignia «Nuevo» en la tienda</label>
+            </div>
+
+            <div class="botones ancho">
+                <button type="submit" class="principal" disabled="@guardando">
+                    @(form.Id == 0 ? "Agregar producto" : "Guardar cambios")
+                </button>
+                <button type="button" @onclick="Cancelar">Cancelar</button>
+            </div>
+        </form>
+    }
+
+    <div class="barra">
+        <input placeholder="Buscar por nombre"
+               @bind="busqueda"
+               @bind:event="oninput" />
+
+        <button class="principal" @onclick="NuevoProducto">Agregar producto</button>
+    </div>
+
+    @if (cargando)
+    {
+        <p>Cargando productos...</p>
+    }
+    else if (!productos.Any())
+    {
+        <p>Todavía no hay productos. Agrega el primero.</p>
+    }
+    else if (!Filtrados.Any())
+    {
+        <p>Ningún producto coincide con la búsqueda.</p>
+    }
+    else
+    {
+        <div class="tabla-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Producto</th>
+                        <th class="num">Precio</th>
+                        <th class="num">Stock</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Filtrados)
+                    {
+                        <tr class="@(p.Stock == 0 ? "fila-agotada" : "")">
+                            <td>
+                                @p.Nombre
+                                <br />
+                                <small>@p.Categoria</small>
+                            </td>
+                            <td class="num">$@p.Precio.ToString("N2")</td>
+                            <td class="num">
+                                @if (p.Stock == 0)
+                                {
+                                    <span class="sin-stock">Agotado</span>
+                                }
+                                else
+                                {
+                                    @p.Stock
+                                }
+                            </td>
+                            <td class="acciones">
+                                @if (confirmarEliminarId == p.Id)
+                                {
+                                    <span>¿Eliminar este producto?</span>
+                                    <button class="peligro" @onclick="() => Eliminar(p.Id)">Sí, eliminar</button>
+                                    <button @onclick="() => confirmarEliminarId = null">No</button>
+                                }
+                                else
+                                {
+                                    <button @onclick="() => Editar(p)">Editar</button>
+                                    <button @onclick="() => confirmarEliminarId = p.Id">Eliminar</button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@code {
+    // Datos del formulario. Id = 0 significa producto nuevo.
+    private class Formulario
+    {
+        public int Id { get; set; }
+        public string Nombre { get; set; } = "";
+        public string Categoria { get; set; } = "Cuerdas";
+        public string Descripcion { get; set; } = "";
+        public decimal Precio { get; set; }
+        public int Stock { get; set; }
+        public string Imagen { get; set; } = "";
+        public bool Nuevo { get; set; }
+    }
+
+    private readonly string[] categorias =
+    {
+        "Cuerdas", "Percusión", "Teclados", "Audio", "Accesorios"
+    };
+
+    // Producto es la clase que genera EF Core a partir de la tabla Productos.
+    private List<Producto> productos = new();
+    private Formulario form = new();
+
+    private string busqueda = "";
+    private string mensaje = "";
+    private string error = "";
+
+    private bool cargando = true;
+    private bool guardando;
+    private bool mostrarFormulario;
+    private int? confirmarEliminarId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Cargar();
+    }
+
+    private IEnumerable<Producto> Filtrados =>
+        string.IsNullOrWhiteSpace(busqueda)
+            ? productos
+            : productos.Where(p =>
+                p.Nombre.Contains(busqueda, StringComparison.OrdinalIgnoreCase));
+
+    private async Task Cargar()
+    {
+        try
+        {
+            await using var db = await DbFactory.CreateDbContextAsync();
+
+            productos = await db.Productos
+                .AsNoTracking()
+                .OrderBy(p => p.Nombre)
+                .ToListAsync();
+        }
+        catch (Exception)
+        {
+            error = "No se pudo leer la base de datos. Revisa que el contenedor de Docker esté encendido.";
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private void NuevoProducto()
+    {
+        form = new Formulario();
+        mostrarFormulario = true;
+        confirmarEliminarId = null;
+        mensaje = "";
+        error = "";
+    }
+
+    private void Editar(Producto p)
+    {
+        form = new Formulario
+        {
+            Id = p.Id,
+            Nombre = p.Nombre,
+            Categoria = p.Categoria,
+            Descripcion = p.Descripcion,
+            Precio = p.Precio,
+            Stock = p.Stock,
+            Imagen = p.Imagen,
+            Nuevo = p.Nuevo
+        };
+
+        mostrarFormulario = true;
+        confirmarEliminarId = null;
+        mensaje = "";
+        error = "";
+    }
+
+    private void Cancelar()
+    {
+        mostrarFormulario = false;
+        error = "";
+    }
+
+    private async Task Guardar()
+    {
+        if (guardando)
+            return;
+
+        mensaje = "";
+        error = "";
+
+        form.Nombre = form.Nombre.Trim();
+        form.Descripcion = form.Descripcion.Trim();
+        form.Imagen = form.Imagen.Trim();
+
+        if (form.Nombre.Length == 0)
+        {
+            error = "Escribe el nombre del producto.";
+            return;
+        }
+
+        if (form.Descripcion.Length == 0)
+        {
+            error = "Escribe una descripción corta.";
+            return;
+        }
+
+        if (form.Imagen.Length == 0)
+        {
+            error = "Indica la ruta de la imagen, por ejemplo images/guitarra.jpg.";
+            return;
+        }
+
+        if (form.Precio <= 0)
+        {
+            error = "El precio debe ser mayor a cero.";
+            return;
+        }
+
+        if (form.Stock < 0)
+        {
+            error = "El stock no puede ser negativo.";
+            return;
+        }
+
+        guardando = true;
+
+        try
+        {
+            var esNuevo = form.Id == 0;
+
+            await using var db = await DbFactory.CreateDbContextAsync();
+
+            if (esNuevo)
+            {
+                db.Productos.Add(new Producto
+                {
+                    Nombre = form.Nombre,
+                    Categoria = form.Categoria,
+                    Descripcion = form.Descripcion,
+                    Precio = form.Precio,
+                    Stock = form.Stock,
+                    Imagen = form.Imagen,
+                    Nuevo = form.Nuevo
+                });
+            }
+            else
+            {
+                var existente = await db.Productos.FindAsync(form.Id);
+
+                if (existente is null)
+                {
+                    mostrarFormulario = false;
+                    await Cargar();
+                    error = "Ese producto ya no existe. Se actualizó la lista.";
+                    return;
+                }
+
+                existente.Nombre = form.Nombre;
+                existente.Categoria = form.Categoria;
+                existente.Descripcion = form.Descripcion;
+                existente.Precio = form.Precio;
+                existente.Stock = form.Stock;
+                existente.Imagen = form.Imagen;
+                existente.Nuevo = form.Nuevo;
+            }
+
+            await db.SaveChangesAsync();
+
+            mostrarFormulario = false;
+            await Cargar();
+
+            mensaje = esNuevo
+                ? $"Se agregó «{form.Nombre}»."
+                : $"Se guardaron los cambios de «{form.Nombre}».";
+        }
+        catch (Exception)
+        {
+            error = "No se pudo guardar el producto. Intenta de nuevo.";
+        }
+        finally
+        {
+            guardando = false;
+        }
+    }
+
+    private async Task Eliminar(int id)
+    {
+        mensaje = "";
+        error = "";
+
+        var nombre = productos.FirstOrDefault(p => p.Id == id)?.Nombre ?? "El producto";
+
+        try
+        {
+            await using var db = await DbFactory.CreateDbContextAsync();
+
+            await db.Productos
+                .Where(p => p.Id == id)
+                .ExecuteDeleteAsync();
+
+            confirmarEliminarId = null;
+            await Cargar();
+
+            mensaje = $"Se eliminó «{nombre}».";
+        }
+        catch (Exception)
+        {
+            error = "No se pudo eliminar el producto. Intenta de nuevo.";
+        }
+    }
+}

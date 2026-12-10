@@ -1,0 +1,713 @@
+@page "/espacios"
+@rendermode InteractiveServer
+
+<PageTitle>Espacios | Furia Music</PageTitle>
+
+<header class="cabecera">
+    <p class="etiqueta">Espacios</p>
+    <h1>Espacios de grabación</h1>
+    <p class="subtitulo">
+        Salas de ensayo y cabina de grabación por hora.
+        Elige, reserva y llega a tocar.
+    </p>
+</header>
+
+<section class="rejilla">
+    @foreach (var e in espacios)
+    {
+        <article class="sala @(seleccionado?.Id == e.Id ? "elegida" : "")">
+            <img src="@e.Imagen" alt="@e.Nombre" class="espacio-foto" loading="lazy" />
+
+            <div class="sala-cabecera">
+                <span class="icono">@e.Icono</span>
+                <div>
+                    <small class="tipo">@e.Tipo</small>
+                    <h3>@e.Nombre</h3>
+                </div>
+            </div>
+
+            <p class="sala-texto">@e.Descripcion</p>
+            <p class="capacidad">
+                Hasta @e.Capacidad @(e.Capacidad == 1 ? "persona" : "personas")
+            </p>
+
+            <div class="equipo">
+                @foreach (var item in e.Equipo)
+                {
+                    <span>@item</span>
+                }
+            </div>
+
+            <div class="sala-pie">
+                <span class="precio">
+                    $@e.Precio.ToString("N0")<small>/hora</small>
+                </span>
+
+                @if (SinDisponibilidad(e, fecha))
+                {
+                    <span class="etiqueta-agotada">Sin horarios</span>
+                }
+                else
+                {
+                    <button class="boton-elegir" @onclick="() => Elegir(e)">
+                        @(seleccionado?.Id == e.Id ? "Elegida" : "Reservar")
+                    </button>
+                }
+            </div>
+        </article>
+    }
+</section>
+
+@if (seleccionado is not null)
+{
+    <section class="reserva">
+        @if (confirmado)
+        {
+            <div class="confirmacion">
+                <h2>¡Reserva confirmada, @nombre!</h2>
+
+                <p>
+                    Tu reserva en <strong>@seleccionado.Nombre</strong>
+                    quedó registrada para el
+                    <strong>@fecha.ToString("dddd d 'de' MMMM 'de' yyyy")</strong>.
+                </p>
+
+                <ul>
+                    @foreach (var h in horasElegidas.OrderBy(h => h))
+                    {
+                        <li>@Rango(h)</li>
+                    }
+                </ul>
+
+                <p>
+                    Estado del pago:
+                    <strong>Pago de prueba aprobado</strong>
+                </p>
+
+                <p>
+                    Total de la reserva:
+                    <strong>$@Total.ToString("N0") MXN</strong>
+                </p>
+
+                <p class="pago-aviso">
+                    Esta compra fue simulada. No se realizó ningún cargo real.
+                </p>
+
+                <button class="boton-secundario" @onclick="Reiniciar">
+                    Hacer otra reserva
+                </button>
+            </div>
+        }
+        else if (mostrarPago)
+        {
+            <div class="pago-panel">
+                <button type="button"
+                        class="pago-volver"
+                        @onclick="VolverReserva">
+                    ← Volver a la reserva
+                </button>
+
+                <p class="etiqueta">Pago de prueba</p>
+                <h2>Finalizar reserva</h2>
+
+                <p class="pago-descripcion">
+                    Revisa el importe e introduce los datos ficticios
+                    para completar la simulación.
+                </p>
+
+                <div class="compra-resumen">
+                    <h3>Resumen de la reserva</h3>
+
+                    <div class="compra-linea">
+                        <span>Sala</span>
+                        <strong>@seleccionado.Nombre</strong>
+                    </div>
+
+                    <div class="compra-linea">
+                        <span>Fecha</span>
+                        <strong>@fecha.ToString("dd/MM/yyyy")</strong>
+                    </div>
+
+                    <div class="compra-linea">
+                        <span>Horario(s)</span>
+                        <strong>@horasElegidas.Count hora(s)</strong>
+                    </div>
+
+                    @foreach (var h in horasElegidas.OrderBy(h => h))
+                    {
+                        <div class="compra-linea">
+                            <span>@Rango(h)</span>
+                            <strong>$@seleccionado.Precio.ToString("N0")</strong>
+                        </div>
+                    }
+
+                    <div class="compra-linea compra-total">
+                        <span>Total</span>
+                        <strong>$@Total.ToString("N0") MXN</strong>
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(mensaje))
+                {
+                    <p class="error-pago" role="alert">@mensaje</p>
+                }
+
+                <EditForm Model="this" OnValidSubmit="ProcesarPago">
+                    <div class="formulario-pago">
+                        <h3>Datos del titular</h3>
+
+                        <label for="nombreTitular">Nombre completo</label>
+                        <input id="nombreTitular"
+                            class="campo-pago"
+                            autocomplete="name"
+                            maxlength="100"
+                            required
+                            placeholder="Nombre del titular"
+                            oninput="this.value=this.value.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ\s.'-]/g,'')"
+                            @bind="titularTarjeta" />
+
+                        <label for="correo">Correo electrónico</label>
+                        <input id="correo"
+                            type="email"
+                            class="campo-pago"
+                            autocomplete="email"
+                            maxlength="150"
+                            required
+                            placeholder="correo@ejemplo.com"
+                            @bind="correo" />
+
+                        <h3 class="titulo-tarjeta">Datos de tarjeta de prueba</h3>
+
+                        <div class="aviso-tarjeta">
+                            <strong>Modo de demostración</strong>
+                            <p>
+                                No introduzcas una tarjeta real. Puedes escribir
+                                cualquier número ficticio de 16 dígitos, un
+                                vencimiento futuro en formato MM/AA y un CVV
+                                de 3 o 4 dígitos.
+                            </p>
+                        </div>
+
+                        <label for="numeroTarjeta">Número de tarjeta</label>
+                        <input id="numeroTarjeta"
+                            class="campo-pago"
+                            inputmode="numeric"
+                            autocomplete="off"
+                            maxlength="19"
+                            required
+                            placeholder="0000 0000 0000 0000"
+                            oninput="this.value=this.value.replace(/\D/g,'').slice(0,16).replace(/(\d{4})(?=\d)/g,'$1 ')"
+                            @bind="numeroTarjeta" />
+
+                        <div class="campos-tarjeta">
+                            <div>
+                                <label for="vencimiento">Vencimiento (MM/AA)</label>
+                                <input id="vencimiento"
+                                    class="campo-pago"
+                                    inputmode="numeric"
+                                    autocomplete="off"
+                                    maxlength="5"
+                                    required
+                                    placeholder="12/28"
+                                    oninput="var v=this.value.replace(/\D/g,'').slice(0,4);this.value=v.length>2?v.slice(0,2)+'/'+v.slice(2):v"
+                                    @bind="vencimiento" />
+                            </div>
+
+                            <div>
+                                <label for="cvv">CVV de prueba</label>
+                                <input id="cvv"
+                                    type="password"
+                                    class="campo-pago"
+                                    inputmode="numeric"
+                                    autocomplete="off"
+                                    maxlength="4"
+                                    required
+                                    placeholder="123"
+                                    oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)"
+                                    @bind="cvv" />
+                            </div>
+                        </div>
+
+                        <button type="submit"
+                                class="boton-finalizar boton-pagar">
+                            Pagar $@Total.ToString("N0") MXN
+                        </button>
+
+                        <p class="pago-seguridad">
+                            Simulación local: no se procesa un pago real.
+                        </p>
+                    </div>
+                </EditForm>
+            </div>
+        }
+        else
+        {
+            <h2>Reserva en @seleccionado.Nombre</h2>
+
+            @if (!string.IsNullOrEmpty(mensaje))
+            {
+                <p role="alert" class="error-pago">@mensaje</p>
+            }
+
+            <div class="paso">
+                <label for="fecha">1. ¿Qué día?</label>
+
+                <input id="fecha"
+                    type="date"
+                    class="campo"
+                    min="@DateTime.Today.ToString("yyyy-MM-dd")"
+                    @bind="Fecha"
+                    @bind:format="yyyy-MM-dd" />
+            </div>
+
+            @if (Agotado)
+            {
+                <div class="sin-disponibilidad" role="status">
+                    <strong>Ya no hay horarios disponibles</strong>
+                    <p>
+                        @seleccionado.Nombre está ocupada todo el día
+                        @fecha.ToString("dd/MM/yyyy"). Prueba con otra fecha u otra sala.
+                    </p>
+                </div>
+            }
+            else
+            {
+                <div class="paso">
+                    <label>
+                        2. ¿A qué hora?
+                        <small>Puedes marcar varias seguidas.</small>
+                    </label>
+
+                    <div class="horas">
+                        @foreach (var h in horarios)
+                        {
+                            var estado = EstadoHora(h);
+
+                            <button type="button"
+                                    class="hora @estado"
+                                    disabled="@(estado == "ocupada")"
+                                    @onclick="() => AlternarHora(h)">
+                                @h:00
+                            </button>
+                        }
+                    </div>
+
+                    <div class="leyenda">
+                        <span><i class="punto libre"></i> Libre</span>
+                        <span><i class="punto elegida"></i> Tu elección</span>
+                        <span><i class="punto ocupada"></i> Ocupada</span>
+                    </div>
+                </div>
+
+                <div class="paso">
+                    <label for="nombre">3. Titular de la reserva</label>
+
+                    <input id="nombre"
+                        class="campo"
+                        placeholder="Tu nombre o el de tu banda"
+                        @bind="nombre"
+                        @bind:event="oninput" />
+                </div>
+
+                <div class="resumen">
+                    <div>
+                        <span>@horasElegidas.Count hora(s)</span>
+                        <strong>$@Total.ToString("N0") MXN</strong>
+                    </div>
+
+                    <button type="button"
+                            class="boton-confirmar"
+                            disabled="@(!PuedeConfirmar)"
+                            @onclick="AbrirPago">
+                        Continuar al pago
+                    </button>
+                </div>
+            }
+        }
+    </section>
+}
+
+<!-- Apartado de reservas registradas -->
+<section class="reservas-guardadas">
+    <div class="reservas-titulo">
+        <div>
+            <p class="etiqueta">Administración</p>
+            <h2>Reservas registradas</h2>
+        </div>
+
+        <span class="reservas-contador">
+            @ObtenerReservas().Count
+        </span>
+    </div>
+
+    @if (ObtenerReservas().Count == 0)
+    {
+        <p class="reservas-vacias">
+            Aún no hay reservas registradas.
+        </p>
+    }
+    else
+    {
+        @foreach (var r in ObtenerReservas())
+        {
+            <article class="reserva-registrada">
+                <div class="reserva-info">
+                    <strong>@r.Nombre</strong>
+                    <p>@r.EspacioNombre</p>
+                    <small>@r.Fecha.ToString("dd/MM/yyyy")</small>
+
+                    <div class="reserva-horarios">
+                        @foreach (var h in r.Horas.OrderBy(h => h))
+                        {
+                            <span>@Rango(h)</span>
+                        }
+                    </div>
+                </div>
+
+                <strong class="reserva-total">
+                    $@r.Total.ToString("N0")
+                </strong>
+            </article>
+        }
+    }
+</section>
+
+@code {
+    private record Espacio(
+        int Id,
+        string Nombre,
+        string Tipo,
+        string Descripcion,
+        int Capacidad,
+        decimal Precio,
+        string Icono,
+        string Imagen,
+        string[] Equipo
+    );
+
+    private record Reserva(
+        string Nombre,
+        int EspacioId,
+        string EspacioNombre,
+        DateTime Fecha,
+        List<int> Horas,
+        decimal Total
+    );
+
+    // Almacenamiento temporal compartido en memoria.
+    private static readonly object candadoReservas = new();
+    private static readonly List<Reserva> reservas = new();
+
+    private readonly List<Espacio> espacios = new()
+    {
+        new(1, "Sala Furia", "Ensayo",
+            "La más grande. Pensada para bandas completas con batería, bajo, guitarras y voz.",
+            6, 250, "🎸", "/images/sala-furia.png",
+            new[] { "Batería", "2 amp de guitarra", "Amp de bajo", "3 micrófonos" }),
+
+        new(2, "Sala Relámpago", "Ensayo",
+            "Mediana y cómoda para dúos, tríos o para afinar el repertorio antes de una tocada.",
+            4, 180, "⚡", "/images/sala-relampago.jpeg",
+            new[] { "Cajón", "Amp de guitarra", "2 micrófonos", "Teclado" }),
+
+        new(3, "Cabina Estrella", "Grabación",
+            "Aislada y tratada acústicamente. Para dejar una maqueta o grabar voces con calma.",
+            3, 350, "🎙️", "/images/cabina-estrella.jpeg",
+            new[] { "Interfaz de audio", "Micrófono de condensador", "Monitores de estudio", "Audífonos" }),
+
+        new(4, "Cuarto Solo", "Práctica",
+            "Chiquito y silencioso, para quien quiere practicar su instrumento sin prisas.",
+            1, 90, "🎹", "/images/cuarto-solo.jpeg",
+            new[] { "Teclado 61 teclas", "Atril", "Banco", "Amp pequeño" })
+    };
+
+    private readonly int[] horarios = Enumerable.Range(10, 12).ToArray();
+
+    private Espacio? seleccionado;
+    private DateTime fecha = DateTime.Today;
+    private readonly HashSet<int> horasElegidas = new();
+
+    private string nombre = "";
+    private string mensaje = "";
+    private bool confirmado;
+    private bool mostrarPago;
+
+    private string titularTarjeta = "";
+    private string correo = "";
+    private string numeroTarjeta = "";
+    private string vencimiento = "";
+    private string cvv = "";
+
+    private DateTime Fecha
+    {
+        get => fecha;
+        set
+        {
+            fecha = value.Date < DateTime.Today
+                ? DateTime.Today
+                : value.Date;
+
+            horasElegidas.Clear();
+            mensaje = "";
+        }
+    }
+
+    private decimal Total =>
+        seleccionado is null
+            ? 0
+            : seleccionado.Precio * horasElegidas.Count;
+
+    private bool PuedeConfirmar =>
+        seleccionado is not null &&
+        horasElegidas.Count > 0 &&
+        !string.IsNullOrWhiteSpace(nombre) &&
+        fecha.Date >= DateTime.Today &&
+        horasElegidas.All(h =>
+            !(fecha.Date == DateTime.Today && h <= DateTime.Now.Hour) &&
+            !EstaReservada(seleccionado.Id, fecha, h));
+
+    // True cuando no queda ninguna hora libre en la sala para ese día
+    // (por reservas o porque las horas ya pasaron).
+    private bool SinDisponibilidad(Espacio e, DateTime dia) =>
+        horarios.All(h =>
+            dia.Date < DateTime.Today ||
+            (dia.Date == DateTime.Today && h <= DateTime.Now.Hour) ||
+            EstaReservada(e.Id, dia, h));
+
+    private bool Agotado =>
+        seleccionado is not null && SinDisponibilidad(seleccionado, fecha);
+
+    private void Elegir(Espacio e)
+    {
+        seleccionado = e;
+        horasElegidas.Clear();
+        confirmado = false;
+        mostrarPago = false;
+        mensaje = "";
+        LimpiarDatosPago();
+    }
+
+    private void AlternarHora(int h)
+    {
+        if (seleccionado is null || mostrarPago)
+            return;
+
+        mensaje = "";
+
+        if (EstadoHora(h) == "ocupada")
+            return;
+
+        if (!horasElegidas.Add(h))
+            horasElegidas.Remove(h);
+    }
+
+    private bool EstaReservada(int espacioId, DateTime dia, int hora)
+    {
+        lock (candadoReservas)
+        {
+            return reservas.Any(r =>
+                r.EspacioId == espacioId &&
+                r.Fecha.Date == dia.Date &&
+                r.Horas.Contains(hora));
+        }
+    }
+
+    private string EstadoHora(int h)
+    {
+        bool pasada =
+            fecha.Date < DateTime.Today ||
+            (fecha.Date == DateTime.Today && h <= DateTime.Now.Hour);
+
+        bool ocupada = seleccionado is not null &&
+            EstaReservada(seleccionado.Id, fecha, h);
+
+        if (pasada || ocupada)
+            return "ocupada";
+
+        return horasElegidas.Contains(h) ? "elegida" : "libre";
+    }
+
+    private static string Rango(int h) =>
+        $"{h}:00 a {h + 1}:00";
+
+    private List<Reserva> ObtenerReservas()
+    {
+        lock (candadoReservas)
+        {
+            return reservas
+                .OrderByDescending(r => r.Fecha)
+                .ThenBy(r => r.Horas.Min())
+                .ToList();
+        }
+    }
+
+    private void AbrirPago()
+    {
+        mensaje = "";
+
+        if (!PuedeConfirmar)
+        {
+            mensaje = "Revisa tu nombre, la fecha y los horarios seleccionados.";
+            return;
+        }
+
+        mostrarPago = true;
+    }
+
+    private void VolverReserva()
+    {
+        mostrarPago = false;
+        mensaje = "";
+    }
+
+    private void ProcesarPago()
+    {
+        mensaje = "";
+
+        if (seleccionado is null || !PuedeConfirmar)
+        {
+            mensaje = "La reserva ya no está disponible. Revisa la fecha y los horarios.";
+            mostrarPago = false;
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(titularTarjeta) ||
+            string.IsNullOrWhiteSpace(correo) ||
+            !correo.Contains('@') ||
+            !correo.Contains('.'))
+        {
+            mensaje = "Escribe el nombre del titular y un correo electrónico válido.";
+            return;
+        }
+
+        // El nombre del titular solo puede llevar letras (el navegador ya
+        // filtra, esto es el respaldo del servidor).
+        if (!System.Text.RegularExpressions.Regex.IsMatch(
+                titularTarjeta.Trim(), @"^[\p{L}\s.'-]+$"))
+        {
+            mensaje = "El nombre del titular solo puede llevar letras.";
+            return;
+        }
+
+        // Cualquier número ficticio de 16 dígitos.
+        string tarjeta = numeroTarjeta.Replace(" ", "");
+
+        if (!System.Text.RegularExpressions.Regex.IsMatch(tarjeta, @"^[0-9]{16}$"))
+        {
+            mensaje = "El número de tarjeta debe tener 16 dígitos.";
+            return;
+        }
+
+        if (!EsVencimientoValido(vencimiento))
+        {
+            mensaje = "Escribe un vencimiento válido y futuro en formato MM/AA.";
+            return;
+        }
+
+        if (!System.Text.RegularExpressions.Regex.IsMatch(cvv, @"^[0-9]{3,4}$"))
+        {
+            mensaje = "El CVV debe tener 3 o 4 dígitos.";
+            return;
+        }
+
+        // Solo se simula el pago; no se procesa ningún cargo real.
+        Confirmar();
+
+        if (confirmado)
+        {
+            LimpiarDatosPago();
+            mostrarPago = false;
+        }
+    }
+
+    private bool EsVencimientoValido(string valor)
+    {
+        if (!System.Text.RegularExpressions.Regex.IsMatch(
+                valor, @"^(0[1-9]|1[0-2])/[0-9]{2}$"))
+        {
+            return false;
+        }
+
+        int mes = int.Parse(valor[..2]);
+        int anioCompleto = 2000 + int.Parse(valor[3..]);
+        var hoy = DateTime.Today;
+
+        return anioCompleto > hoy.Year ||
+            (anioCompleto == hoy.Year && mes >= hoy.Month);
+    }
+
+    private void LimpiarDatosPago()
+    {
+        titularTarjeta = "";
+        correo = "";
+        numeroTarjeta = "";
+        vencimiento = "";
+        cvv = "";
+    }
+
+    private void Confirmar()
+    {
+        mensaje = "";
+
+        if (seleccionado is null ||
+            string.IsNullOrWhiteSpace(nombre) ||
+            horasElegidas.Count == 0)
+        {
+            mensaje = "Completa tu nombre y selecciona al menos una hora.";
+            return;
+        }
+
+        if (fecha.Date < DateTime.Today)
+        {
+            mensaje = "Selecciona una fecha válida.";
+            return;
+        }
+
+        lock (candadoReservas)
+        {
+            bool conflicto = horasElegidas.Any(h =>
+                (fecha.Date == DateTime.Today && h <= DateTime.Now.Hour) ||
+                reservas.Any(r =>
+                    r.EspacioId == seleccionado.Id &&
+                    r.Fecha.Date == fecha.Date &&
+                    r.Horas.Contains(h)));
+
+            if (conflicto)
+            {
+                mensaje = "Una o más horas ya están ocupadas. Elige otros horarios.";
+
+                horasElegidas.RemoveWhere(h =>
+                    (fecha.Date == DateTime.Today && h <= DateTime.Now.Hour) ||
+                    reservas.Any(r =>
+                        r.EspacioId == seleccionado.Id &&
+                        r.Fecha.Date == fecha.Date &&
+                        r.Horas.Contains(h)));
+
+                return;
+            }
+
+            reservas.Add(new Reserva(
+                nombre.Trim(),
+                seleccionado.Id,
+                seleccionado.Nombre,
+                fecha.Date,
+                horasElegidas.OrderBy(h => h).ToList(),
+                Total
+            ));
+
+            confirmado = true;
+        }
+    }
+
+    private void Reiniciar()
+    {
+        seleccionado = null;
+        horasElegidas.Clear();
+        nombre = "";
+        confirmado = false;
+        mostrarPago = false;
+        mensaje = "";
+        fecha = DateTime.Today;
+        LimpiarDatosPago();
+    }
+}

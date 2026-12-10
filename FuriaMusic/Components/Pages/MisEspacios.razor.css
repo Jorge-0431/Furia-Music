@@ -1,0 +1,152 @@
+/* Los colores salen del tema (currentColor), así que sirven en claro y oscuro.
+   Para usar el color de tu marca en las barras, cambia --grafica por ese color. */
+
+.pagina {
+    --grafica: currentColor;
+
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 1.5rem 1rem 3rem;
+}
+
+.encabezado h1 {
+    margin: 0 0 0.25rem;
+}
+
+.encabezado p {
+    margin: 0;
+    opacity: 0.7;
+}
+
+.nota {
+    display: inline-block;
+    margin: 1rem 0 0;
+    padding: 0.3rem 0.8rem;
+    font-size: 0.85rem;
+    border: 1px dashed color-mix(in srgb, currentColor 45%, transparent);
+    border-radius: 999px;
+    opacity: 0.8;
+}
+
+/* Resumen */
+.resumen {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    margin: 1.5rem 0 2rem;
+}
+
+.resumen > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 1rem 1.1rem;
+    border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+    border-radius: 8px;
+}
+
+.cifra {
+    font-size: 1.8rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.rotulo {
+    opacity: 0.75;
+}
+
+.cambio {
+    font-size: 0.85rem;
+    opacity: 0.8;
+}
+
+/* Bloques */
+.bloque {
+    margin-bottom: 2.5rem;
+}
+
+.bloque h2 {
+    margin: 0 0 0.25rem;
+    font-size: 1.2rem;
+}
+
+.sub {
+    margin: 0 0 1rem;
+    opacity: 0.7;
+}
+
+/* Gráfica de barras */
+.grafica {
+    width: 100%;
+    height: auto;
+    margin-top: 0.75rem;
+}
+
+.rejilla {
+    stroke: color-mix(in srgb, currentColor 18%, transparent);
+    stroke-width: 1;
+}
+
+.grafica ::deep .eje {
+    fill: currentColor;
+    font-size: 12px;
+    opacity: 0.7;
+}
+
+.barra {
+    fill: var(--grafica);
+    opacity: 0.85;
+}
+
+.grafica ::deep .valor {
+    fill: currentColor;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* Ingresos por espacio */
+.espacios {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1.25rem;
+}
+
+.espacio-cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+}
+
+.espacio-cabecera small {
+    margin-left: 0.4rem;
+    opacity: 0.7;
+}
+
+.espacio-total {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.pista {
+    height: 14px;
+    border-radius: 7px;
+    background: color-mix(in srgb, currentColor 14%, transparent);
+    overflow: hidden;
+}
+
+.relleno {
+    height: 100%;
+    border-radius: 7px;
+    background: var(--grafica);
+    opacity: 0.85;
+}
+
+.espacios li > small {
+    display: block;
+    margin-top: 0.35rem;
+    opacity: 0.7;
+}

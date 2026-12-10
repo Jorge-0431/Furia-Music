@@ -1,0 +1,19 @@
+FURIA MUSIC - CUENTAS DE DEMOSTRACION
+
+Administrador
+  Correo:     admin@furia.mx
+  Contrasena: admin123
+  Que hace:   agrega productos, edita el stock y elimina productos (/inventario)
+
+Cliente
+  Correo:     cliente@furia.mx
+  Contrasena: cliente123
+  Que hace:   compra en la tienda (/tienda)
+
+Dueno de espacios
+  Correo:     dueno@furia.mx
+  Contrasena: dueno123
+  Que hace:   consulta sus espacios y las graficas de ganancias (/mis-espacios)
+
+Las cuentas estan escritas en el archivo Auth/Autenticacion.cs del proyecto.
+Son solo para la demostracion: antes de publicar el sitio hay que cambiarlas por usuarios reales.

@@ -1,0 +1,107 @@
+@using System.Globalization
+
+<div class="cal">
+    <div class="cal-cab">
+        <button type="button" @onclick="MesAnterior" aria-label="Mes anterior">‹</button>
+        <strong>@Titulo</strong>
+        <button type="button" @onclick="MesSiguiente" aria-label="Mes siguiente">›</button>
+    </div>
+
+    <div class="cal-rejilla cal-semana">
+        @foreach (var d in new[] { "L", "M", "M", "J", "V", "S", "D" })
+        {
+            <span>@d</span>
+        }
+    </div>
+
+    <div class="cal-rejilla">
+        @for (var i = 0; i < Desfase; i++)
+        {
+            <div class="cal-vacio"></div>
+        }
+
+        @for (var dia = 1; dia <= DiasDelMes; dia++)
+        {
+            var fecha = new DateTime(Mes.Year, Mes.Month, dia);
+            var tipos = Marcas.Where(m => m.Fecha.Date == fecha).Select(m => m.Tipo).Distinct().ToList();
+
+            <button type="button" class="@ClaseDia(fecha)" @onclick="() => Elegir(fecha)">
+                @dia
+                <span class="cal-puntos">
+                    @foreach (var t in tipos)
+                    {
+                        <span style="display:inline-block;width:4px;height:4px;flex:0 0 4px;border:0;border-radius:50%;padding:0;margin:0;background:@ColorPunto(t)"></span>
+                    }
+                </span>
+            </button>
+        }
+    </div>
+
+    <div class="cal-detalle">
+        @if (Elegido is null)
+        {
+            <span>Selecciona un día para ver el detalle.</span>
+        }
+        else
+        {
+            var delDia = Marcas.Where(m => m.Fecha.Date == Elegido.Value.Date).ToList();
+            <strong>@Elegido.Value.ToString("d 'de' MMMM", Cultura)</strong>
+            @if (delDia.Count == 0)
+            {
+                <div>Sin movimientos.</div>
+            }
+            else
+            {
+                <ul>
+                    @foreach (var m in delDia)
+                    {
+                        <li><span style="display:inline-block;width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:@ColorPunto(m.Tipo)"></span>@m.Texto</li>
+                    }
+                </ul>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    public record Marca(DateTime Fecha, string Tipo, string Texto);
+
+    [Parameter] public List<Marca> Marcas { get; set; } = new();
+
+    private static readonly CultureInfo Cultura = new("es-MX");
+    private DateTime Mes = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+    private DateTime? Elegido;
+
+    private string Titulo
+    {
+        get
+        {
+            var t = Mes.ToString("MMMM yyyy", Cultura);
+            return char.ToUpper(t[0]) + t[1..];
+        }
+    }
+
+    // Semana que empieza en lunes: lunes = 0 ... domingo = 6
+    private int Desfase => ((int)Mes.DayOfWeek + 6) % 7;
+    private int DiasDelMes => DateTime.DaysInMonth(Mes.Year, Mes.Month);
+
+    private string ClaseDia(DateTime f)
+    {
+        var c = "cal-dia";
+        if (f.Date == DateTime.Today) c += " hoy";
+        if (Elegido?.Date == f.Date) c += " elegido";
+        return c;
+    }
+
+    private void Elegir(DateTime f) => Elegido = f;
+    private void MesAnterior() => Mes = Mes.AddMonths(-1);
+    private void MesSiguiente() => Mes = Mes.AddMonths(1);
+
+    private static string ColorPunto(string tipo) => tipo switch
+    {
+        "reserva" => "#f59e0b",
+        "libre" => "#22c55e",
+        "ocupado" => "#ef4444",
+        _ => "#999"
+    };
+}

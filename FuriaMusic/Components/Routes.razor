@@ -1,0 +1,23 @@
+@using Microsoft.AspNetCore.Components.Authorization
+
+<Router AppAssembly="typeof(Program).Assembly" NotFoundPage="typeof(Pages.NotFound)">
+    <Found Context="routeData">
+        <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)">
+            <NotAuthorized>
+                @if (context.User.Identity?.IsAuthenticated != true)
+                {
+                    <RedirectALogin />
+                }
+                else
+                {
+                    <div style="max-width: 480px; margin: 3rem auto; padding: 0 1rem;">
+                        <h1>Esta sección no es para tu perfil</h1>
+                        <p>Tu cuenta no tiene permiso para ver esta página.</p>
+                        <p><a href="/">Volver al inicio</a></p>
+                    </div>
+                }
+            </NotAuthorized>
+        </AuthorizeRouteView>
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+</Router>

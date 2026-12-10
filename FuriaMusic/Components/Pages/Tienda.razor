@@ -1,0 +1,632 @@
+@page "/tienda"
+@rendermode InteractiveServer
+@using Microsoft.EntityFrameworkCore
+@inject IDbContextFactory<FuriaDbContext> DbFactory
+
+<PageTitle>Tienda | Furia Music</PageTitle>
+
+<header class="cabecera">
+    <p class="etiqueta">Tienda</p>
+    <h1>Equipos</h1>
+    <p class="subtitulo">
+        Lo que necesitas para sonar bien, sin salir de Aguascalientes.
+    </p>
+</header>
+
+@if (compraRealizada)
+{
+    <section class="pago-panel pago-exito">
+        <div class="pago-icono">✓</div>
+        <p class="etiqueta">FURIA MUSIC</p>
+        <h2>¡Pedido confirmado!</h2>
+        <p>
+            Tu compra de demostración se procesó correctamente.
+            No se realizó ningún cobro real.
+        </p>
+
+        <div class="compra-resumen">
+            @foreach (var linea in pedidoConfirmado)
+            {
+                <div class="compra-linea">
+                    <span>@linea.Producto.Nombre × @linea.Cantidad</span>
+                    <strong>
+                        $@((linea.Producto.Precio * linea.Cantidad).ToString("N0"))
+                    </strong>
+                </div>
+            }
+
+            <div class="compra-linea compra-total">
+                <span>Total del pedido</span>
+                <strong>$@totalConfirmado.ToString("N0")</strong>
+            </div>
+        </div>
+
+        <p class="pago-aviso">
+            Esta compra es una simulación. No se guardaron datos de tarjeta.
+        </p>
+
+        <button class="boton-finalizar" @onclick="VolverTienda">
+            Volver a la tienda
+        </button>
+    </section>
+}
+else if (checkout)
+{
+    <section class="pago-panel">
+        <button class="pago-volver" @onclick="VolverCarrito">
+            ← Volver a la tienda
+        </button>
+
+        <p class="etiqueta">PASO FINAL</p>
+        <h2>Finalizar compra</h2>
+        <p class="pago-descripcion">
+            Completa los datos para simular el pago de tu pedido.
+        </p>
+
+        <div class="compra-resumen">
+            <h3>Resumen del pedido</h3>
+
+            @foreach (var linea in LineasCarrito)
+            {
+                <div class="compra-linea">
+                    <span>@linea.Producto.Nombre × @linea.Cantidad</span>
+                    <strong>
+                        $@((linea.Producto.Precio * linea.Cantidad).ToString("N0"))
+                    </strong>
+                </div>
+            }
+
+            <div class="compra-linea compra-total">
+                <span>Total</span>
+                <strong>$@Total.ToString("N0") MXN</strong>
+            </div>
+        </div>
+
+        <form class="formulario-pago" @onsubmit="ProcesarPago" @onsubmit:preventDefault>
+            <h3>Datos del comprador</h3>
+
+            <label for="cliente">Nombre completo</label>
+            <input id="cliente"
+                   class="campo-pago"
+                   autocomplete="name"
+                   placeholder="Nombre del comprador"
+                   maxlength="100"
+                   required
+                   oninput="this.value=this.value.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ\s.'-]/g,'')"
+                   @bind="nombreCliente" />
+
+            <label for="correo">Correo electrónico</label>
+            <input id="correo"
+                   class="campo-pago"
+                   type="email"
+                   autocomplete="email"
+                   placeholder="correo@ejemplo.com"
+                   maxlength="150"
+                   required
+                   @bind="correoCliente" />
+
+            <h3 class="titulo-tarjeta">Datos de tarjeta de prueba</h3>
+
+            <div class="aviso-tarjeta">
+                <strong>Modo de demostración</strong>
+                <p>
+                    No introduzcas una tarjeta real. Puedes escribir cualquier
+                    número ficticio de 16 dígitos, un vencimiento vigente
+                    y un CVV de 3 o 4 dígitos.
+                </p>
+            </div>
+
+            <label for="titular">Titular de la tarjeta</label>
+            <input id="titular"
+                   class="campo-pago"
+                   autocomplete="off"
+                   placeholder="TITULAR DE PRUEBA"
+                   maxlength="100"
+                   required
+                   oninput="this.value=this.value.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ\s.'-]/g,'')"
+                   @bind="titularTarjeta" />
+
+            <label for="numero">Número de tarjeta de prueba</label>
+            <input id="numero"
+                   class="campo-pago"
+                   inputmode="numeric"
+                   autocomplete="off"
+                   placeholder="0000 0000 0000 0000"
+                   maxlength="19"
+                   required
+                   oninput="this.value=this.value.replace(/\D/g,'').slice(0,16).replace(/(\d{4})(?=\d)/g,'$1 ')"
+                   @bind="numeroTarjeta" />
+
+            <div class="campos-tarjeta">
+                <div>
+                    <label for="vencimiento">Vencimiento</label>
+                    <input id="vencimiento"
+                           class="campo-pago"
+                           inputmode="numeric"
+                           autocomplete="off"
+                           placeholder="MM/AA"
+                           maxlength="5"
+                           required
+                           oninput="var v=this.value.replace(/\D/g,'').slice(0,4);this.value=v.length>2?v.slice(0,2)+'/'+v.slice(2):v"
+                           @bind="vencimiento" />
+                </div>
+
+                <div>
+                    <label for="cvv">CVV de prueba</label>
+                    <input id="cvv"
+                           class="campo-pago"
+                           type="password"
+                           inputmode="numeric"
+                           autocomplete="off"
+                           placeholder="123"
+                           maxlength="4"
+                           required
+                           oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)"
+                           @bind="cvv" />
+                </div>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(mensajePago))
+            {
+                <p class="error-pago" role="alert">@mensajePago</p>
+            }
+
+            <button class="boton-finalizar boton-pagar"
+                    type="submit"
+                    disabled="@(TotalArticulos == 0 || procesando)">
+                Confirmar pago · $@Total.ToString("N0")
+            </button>
+
+            <p class="pago-seguridad">
+                Simulación local. No se contacta ningún banco
+                ni se realiza ningún cobro.
+            </p>
+        </form>
+    </section>
+}
+else
+{
+    <div class="barra">
+        <input class="buscador"
+               placeholder="Busca una guitarra, un pedal, unas baquetas..."
+               @bind="busqueda"
+               @bind:event="oninput" />
+
+        <select class="orden" @bind="orden">
+            <option value="">Ordenar por...</option>
+            <option value="mayor">Precio: de mayor a menor</option>
+            <option value="menor">Precio: de menor a mayor</option>
+        </select>
+
+        <button class="boton-carrito" @onclick="AlternarCarrito">
+            🛒 <span>@TotalArticulos</span> · $@Total.ToString("N0")
+        </button>
+    </div>
+
+    <div class="chips">
+        @foreach (var cat in categorias)
+        {
+            <button class="chip @(categoriaActiva == cat ? "activo" : "")"
+                    @onclick="() => categoriaActiva = cat">
+                @cat
+            </button>
+        }
+    </div>
+
+    @if (carritoAbierto)
+    {
+        <section class="carrito">
+            <h2>Tu pedido</h2>
+
+            @if (carrito.Count == 0)
+            {
+                <p class="carrito-vacio">
+                    Todavía no agregas nada. Hay mucho por tocar.
+                </p>
+            }
+            else
+            {
+                @foreach (var linea in LineasCarrito)
+                {
+                    <div class="linea">
+                        <img class="linea-icono"
+                             src="@linea.Producto.Imagen"
+                             alt="@linea.Producto.Nombre" />
+
+                        <div class="linea-datos">
+                            <strong>@linea.Producto.Nombre</strong>
+                            <small>
+                                $@linea.Producto.Precio.ToString("N0") c/u
+                            </small>
+                        </div>
+
+                        <div class="cantidad">
+                            <button @onclick="() => Quitar(linea.Producto)">−</button>
+                            <span>@linea.Cantidad</span>
+                            <button @onclick="() => Agregar(linea.Producto)"
+                                    disabled="@(linea.Cantidad >= linea.Producto.Stock)">+</button>
+                        </div>
+                    </div>
+                }
+
+                <div class="carrito-total">
+                    <span>Total</span>
+                    <strong>$@Total.ToString("N0") MXN</strong>
+                </div>
+
+                <button class="boton-finalizar"
+                        @onclick="IniciarCheckout">
+                    Finalizar pedido
+                </button>
+            }
+        </section>
+    }
+
+    <section class="rejilla">
+        @foreach (var p in Filtrados)
+        {
+            <article class="producto @(p.Stock <= 0 ? "agotado" : "")">
+                <div class="producto-imagen">
+                    @if (p.Stock <= 0)
+                    {
+                        <span class="velo-agotado"><span>Agotado</span></span>
+                    }
+                    else if (p.Nuevo)
+                    {
+                        <span class="insignia">Nuevo</span>
+                    }
+
+                    <img src="@p.Imagen" alt="@p.Nombre" loading="lazy" />
+                </div>
+
+                <div class="producto-info">
+                    <small class="categoria">@p.Categoria</small>
+                    <h3>@p.Nombre</h3>
+                    <p>@p.Descripcion</p>
+
+                    <div class="producto-pie">
+                        <span class="precio">$@p.Precio.ToString("N0")</span>
+
+                        <button class="boton-agregar"
+                                @onclick="() => Agregar(p)"
+                                disabled="@(p.Stock <= 0)">
+                            @(p.Stock <= 0 ? "Agotado" : "Agregar")
+                        </button>
+                    </div>
+                </div>
+            </article>
+        }
+    </section>
+
+    @if (cargando)
+    {
+        <p class="sin-resultados">Cargando productos...</p>
+    }
+    else if (errorCarga)
+    {
+        <p class="sin-resultados">
+            No pudimos cargar los productos. Intenta de nuevo en unos minutos.
+        </p>
+    }
+    else if (!Filtrados.Any())
+    {
+        <p class="sin-resultados">
+            No encontramos nada con eso. Prueba con otra palabra
+            o cambia de categoría.
+        </p>
+    }
+}
+
+@code {
+    // Producto es la clase que genera EF Core a partir de la tabla Productos.
+    private record Linea(Producto Producto, int Cantidad);
+
+    private string busqueda = "";
+    private string categoriaActiva = "Todo";
+    private string orden = "";
+
+    private bool carritoAbierto;
+    private bool checkout;
+    private bool compraRealizada;
+    private bool procesando;
+
+    private bool cargando = true;
+    private bool errorCarga;
+
+    private string nombreCliente = "";
+    private string correoCliente = "";
+    private string titularTarjeta = "";
+    private string numeroTarjeta = "";
+    private string vencimiento = "";
+    private string cvv = "";
+    private string mensajePago = "";
+
+    private List<Linea> pedidoConfirmado = new();
+    private decimal totalConfirmado;
+
+    private readonly Dictionary<int, int> carrito = new();
+
+    private readonly string[] categorias =
+    {
+        "Todo", "Cuerdas", "Percusión",
+        "Teclados", "Audio", "Accesorios"
+    };
+
+    private List<Producto> productos = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarProductos();
+    }
+
+    private async Task CargarProductos()
+    {
+        try
+        {
+            await using var db = await DbFactory.CreateDbContextAsync();
+
+            productos = await db.Productos
+                .AsNoTracking()
+                .OrderBy(p => p.Id)
+                .ToListAsync();
+
+            errorCarga = false;
+        }
+        catch (Exception)
+        {
+            errorCarga = true;
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private IEnumerable<Producto> Filtrados
+    {
+        get
+        {
+            var resultado = productos.Where(p =>
+                (categoriaActiva == "Todo" || p.Categoria == categoriaActiva) &&
+                (string.IsNullOrWhiteSpace(busqueda) ||
+                 p.Nombre.Contains(busqueda, StringComparison.OrdinalIgnoreCase) ||
+                 p.Descripcion.Contains(busqueda, StringComparison.OrdinalIgnoreCase)));
+
+            return orden switch
+            {
+                "mayor" => resultado.OrderByDescending(p => p.Precio),
+                "menor" => resultado.OrderBy(p => p.Precio),
+                _ => resultado
+            };
+        }
+    }
+
+    // Si un producto se eliminó del inventario mientras estaba en el carrito,
+    // simplemente deja de aparecer en la lista.
+    private IEnumerable<Linea> LineasCarrito =>
+        carrito
+            .Select(c => new { c.Value, Producto = productos.FirstOrDefault(p => p.Id == c.Key) })
+            .Where(x => x.Producto is not null)
+            .Select(x => new Linea(x.Producto!, x.Value));
+
+    private int TotalArticulos => carrito.Values.Sum();
+
+    private decimal Total =>
+        LineasCarrito.Sum(l => l.Producto.Precio * l.Cantidad);
+
+    private void AlternarCarrito()
+    {
+        carritoAbierto = !carritoAbierto;
+    }
+
+    private void Agregar(Producto p)
+    {
+        // No se puede pedir más piezas de las que hay en inventario.
+        if (carrito.GetValueOrDefault(p.Id) >= p.Stock)
+            return;
+
+        carrito[p.Id] = carrito.GetValueOrDefault(p.Id) + 1;
+    }
+
+    private void Quitar(Producto p)
+    {
+        if (!carrito.ContainsKey(p.Id))
+            return;
+
+        if (carrito[p.Id] <= 1)
+            carrito.Remove(p.Id);
+        else
+            carrito[p.Id]--;
+    }
+
+    private void IniciarCheckout()
+    {
+        if (carrito.Count == 0)
+            return;
+
+        mensajePago = "";
+        carritoAbierto = false;
+        checkout = true;
+    }
+
+    private void VolverCarrito()
+    {
+        checkout = false;
+        carritoAbierto = true;
+        mensajePago = "";
+    }
+
+    private void AjustarCarritoAlStock()
+    {
+        foreach (var id in carrito.Keys.ToList())
+        {
+            var p = productos.FirstOrDefault(x => x.Id == id);
+
+            if (p is null || p.Stock <= 0)
+                carrito.Remove(id);
+            else if (carrito[id] > p.Stock)
+                carrito[id] = p.Stock;
+        }
+    }
+
+    private async Task ProcesarPago()
+    {
+        // Evita que un doble clic descuente el stock dos veces.
+        if (procesando)
+            return;
+
+        procesando = true;
+
+        try
+        {
+            await ConfirmarPedido();
+        }
+        finally
+        {
+            procesando = false;
+        }
+    }
+
+    private async Task ConfirmarPedido()
+    {
+        mensajePago = "";
+
+        if (carrito.Count == 0 || Total <= 0)
+        {
+            mensajePago = "Tu carrito está vacío.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(nombreCliente) ||
+            string.IsNullOrWhiteSpace(correoCliente) ||
+            string.IsNullOrWhiteSpace(titularTarjeta))
+        {
+            mensajePago = "Completa todos los datos del formulario.";
+            return;
+        }
+
+        // Los nombres solo pueden llevar letras (el navegador ya filtra,
+        // esto es el respaldo del servidor).
+        const string patronNombre = @"^[\p{L}\s.'-]+$";
+
+        if (!System.Text.RegularExpressions.Regex.IsMatch(nombreCliente.Trim(), patronNombre) ||
+            !System.Text.RegularExpressions.Regex.IsMatch(titularTarjeta.Trim(), patronNombre))
+        {
+            mensajePago = "Los nombres solo pueden llevar letras.";
+            return;
+        }
+
+        // Cualquier número ficticio de 16 dígitos.
+        var numeroLimpio = numeroTarjeta.Replace(" ", "");
+
+        if (!System.Text.RegularExpressions.Regex.IsMatch(numeroLimpio, @"^[0-9]{16}$"))
+        {
+            mensajePago = "El número de tarjeta debe tener 16 dígitos.";
+            return;
+        }
+
+        if (!System.Text.RegularExpressions.Regex.IsMatch(
+                vencimiento, @"^(0[1-9]|1[0-2])/[0-9]{2}$"))
+        {
+            mensajePago = "Escribe el vencimiento en formato MM/AA.";
+            return;
+        }
+
+        var partes = vencimiento.Split('/');
+        int mes = int.Parse(partes[0]);
+        int anio = 2000 + int.Parse(partes[1]);
+
+        var finVigencia = new DateTime(anio, mes,
+            DateTime.DaysInMonth(anio, mes));
+
+        if (finVigencia < DateTime.Today)
+        {
+            mensajePago = "El vencimiento ya pasó. Usa una fecha vigente.";
+            return;
+        }
+
+        if (!System.Text.RegularExpressions.Regex.IsMatch(cvv, @"^[0-9]{3,4}$"))
+        {
+            mensajePago = "El CVV debe tener 3 o 4 dígitos.";
+            return;
+        }
+
+        // Descuenta el stock en la base de datos. Es todo o nada: si algún
+        // producto ya no alcanza (por ejemplo, otra persona compró antes),
+        // se revierte el pedido completo y no se descuenta nada.
+        try
+        {
+            await using var db = await DbFactory.CreateDbContextAsync();
+            await using var transaccion = await db.Database.BeginTransactionAsync();
+
+            var faltaStock = false;
+
+            foreach (var (id, cantidad) in carrito)
+            {
+                var filas = await db.Productos
+                    .Where(p => p.Id == id && p.Stock >= cantidad)
+                    .ExecuteUpdateAsync(s => s.SetProperty(p => p.Stock, p => p.Stock - cantidad));
+
+                if (filas == 0)
+                {
+                    faltaStock = true;
+                    break;
+                }
+            }
+
+            if (faltaStock)
+            {
+                await transaccion.RollbackAsync();
+
+                await CargarProductos();
+                AjustarCarritoAlStock();
+
+                mensajePago = "Algún producto ya no tiene suficientes piezas. " +
+                              "Actualizamos tu pedido con lo que hay disponible; " +
+                              "revísalo y confirma de nuevo.";
+                return;
+            }
+
+            await transaccion.CommitAsync();
+        }
+        catch (Exception)
+        {
+            mensajePago = "No pudimos confirmar el pedido. Intenta de nuevo.";
+            return;
+        }
+
+        // Se guarda únicamente el resumen del pedido, nunca los datos de tarjeta.
+        pedidoConfirmado = LineasCarrito.ToList();
+        totalConfirmado = Total;
+
+        carrito.Clear();
+
+        // Borrar los datos de pago de la memoria del componente.
+        titularTarjeta = "";
+        numeroTarjeta = "";
+        vencimiento = "";
+        cvv = "";
+
+        compraRealizada = true;
+        checkout = false;
+        carritoAbierto = false;
+
+        // Vuelve a leer el inventario para que la tienda muestre el stock nuevo.
+        await CargarProductos();
+    }
+
+    private void VolverTienda()
+    {
+        compraRealizada = false;
+        pedidoConfirmado.Clear();
+        totalConfirmado = 0;
+
+        nombreCliente = "";
+        correoCliente = "";
+        titularTarjeta = "";
+        numeroTarjeta = "";
+        vencimiento = "";
+        cvv = "";
+        mensajePago = "";
+    }
+}

@@ -1,0 +1,175 @@
+@page "/mis-espacios"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Dueno")]
+@using System.Globalization
+
+<PageTitle>Mis espacios | Furia Music</PageTitle>
+
+<div class="pagina">
+    <header class="encabezado">
+        <h1>Mis espacios</h1>
+        <p>Lo que han generado tus espacios con las reservas hechas en Furia Music.</p>
+    </header>
+
+    <p class="nota">Datos de demostración: los espacios, horas e ingresos son de ejemplo.</p>
+
+    <section class="resumen" aria-label="Resumen">
+        <div>
+            <span class="cifra">$@IngresoMes(5).ToString("N0")</span>
+            <span class="rotulo">Ingresos de @NombreMes(5)</span>
+            <span class="cambio">@TextoCambio()</span>
+        </div>
+        <div>
+            <span class="cifra">@HorasMes(5) h</span>
+            <span class="rotulo">Horas reservadas en @NombreMes(5)</span>
+        </div>
+        <div>
+            <span class="cifra">$@IngresoSeisMeses().ToString("N0")</span>
+            <span class="rotulo">Ingresos de los últimos 6 meses</span>
+        </div>
+    </section>
+
+    <section class="bloque">
+        <h2>Ingresos por mes</h2>
+
+        <svg class="grafica" viewBox="0 0 600 300" role="img"
+             aria-label="Ingresos por mes de los últimos seis meses, de @NombreMes(0) a @NombreMes(5)">
+            @for (var k = 0; k <= tope / paso; k++)
+            {
+                var valor = k * paso;
+                var y = YDe(valor);
+
+                <line x1="@Izq" x2="@F(Izq + AnchoGrafica)" y1="@F(y)" y2="@F(y)" class="rejilla" />
+                <g>@Texto(Izq - 8, y + 4, "eje", "end", "$" + valor.ToString("N0"))</g>
+            }
+
+            @for (var i = 0; i < 6; i++)
+            {
+                var total = IngresoMes(i);
+                var alto = (double)(total / tope) * AltoGrafica;
+                var x = Izq + Ranura * i + (Ranura - AnchoBarra) / 2;
+                var y = Arriba + AltoGrafica - alto;
+
+                <rect x="@F(x)" y="@F(y)" width="@F(AnchoBarra)" height="@F(alto)" rx="3" class="barra">
+                    <title>@NombreMes(i): $@total.ToString("N0")</title>
+                </rect>
+                <g>@Texto(x + AnchoBarra / 2, y - 6, "valor", "middle", "$" + total.ToString("N0"))</g>
+                <g>@Texto(x + AnchoBarra / 2, Arriba + AltoGrafica + 20, "eje", "middle", NombreMes(i))</g>
+            }
+        </svg>
+    </section>
+
+    <section class="bloque">
+        <h2>Ingresos por espacio</h2>
+        <p class="sub">Acumulado de los últimos 6 meses.</p>
+
+        <ul class="espacios">
+            @foreach (var e in EspaciosOrdenados)
+            {
+                var total = IngresoTotal(e);
+                var pct = (double)(total / MaxEspacio) * 100;
+
+                <li>
+                    <div class="espacio-cabecera">
+                        <span><strong>@e.Nombre</strong> <small>@e.Tipo · $@e.Tarifa.ToString("N0")/hora</small></span>
+                        <span class="espacio-total">$@total.ToString("N0")</span>
+                    </div>
+                    <div class="pista" aria-hidden="true">
+                        <div class="relleno" style="width: @F(pct)%"></div>
+                    </div>
+                    <small>@e.Horas.Sum() horas reservadas</small>
+                </li>
+            }
+        </ul>
+    </section>
+</div>
+
+@code {
+    private record Espacio(string Nombre, string Tipo, decimal Tarifa, int[] Horas);
+
+    // Datos de ejemplo: horas reservadas por mes (los últimos 6 meses, el último es el actual).
+    private readonly Espacio[] espacios =
+    {
+        new("Sala Norte",     "Ensayo",    200m, new[] { 38, 44, 41, 52, 58, 63 }),
+        new("Estudio Jardín", "Grabación", 320m, new[] { 12, 15, 14, 19, 22, 26 }),
+        new("Cuarto Chico",   "Práctica",   80m, new[] { 30, 28, 35, 33, 40, 44 })
+    };
+
+    private static readonly string[] Meses =
+        { "ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic" };
+
+    // Medidas de la gráfica de barras.
+    private const double Izq = 70;
+    private const double Arriba = 24;
+    private const double AnchoGrafica = 518;
+    private const double AltoGrafica = 230;
+    private const double Ranura = AnchoGrafica / 6;
+    private const double AnchoBarra = 50;
+
+    private decimal paso;
+    private decimal tope;
+
+    protected override void OnInitialized()
+    {
+        var maximo = Enumerable.Range(0, 6).Max(i => IngresoMes(i));
+        paso = PasoBonito(maximo);
+        tope = Math.Ceiling(maximo / paso) * paso;
+    }
+
+    private IEnumerable<Espacio> EspaciosOrdenados =>
+        espacios.OrderByDescending(e => IngresoTotal(e));
+
+    private decimal MaxEspacio => espacios.Max(e => IngresoTotal(e));
+
+    private static string NombreMes(int i) =>
+        Meses[DateTime.Today.AddMonths(i - 5).Month - 1];
+
+    private decimal IngresoMes(int i) => espacios.Sum(e => e.Horas[i] * e.Tarifa);
+
+    private int HorasMes(int i) => espacios.Sum(e => e.Horas[i]);
+
+    private static decimal IngresoTotal(Espacio e) => e.Horas.Sum() * e.Tarifa;
+
+    private decimal IngresoSeisMeses() => Enumerable.Range(0, 6).Sum(i => IngresoMes(i));
+
+    private string TextoCambio()
+    {
+        var anterior = IngresoMes(4);
+
+        if (anterior == 0)
+            return "";
+
+        var cambio = (IngresoMes(5) - anterior) / anterior * 100;
+        var signo = cambio >= 0 ? "+" : "";
+
+        return $"{signo}{cambio:0}% frente a {NombreMes(4)}";
+    }
+
+    private double YDe(decimal valor) =>
+        Arriba + AltoGrafica - (double)(valor / tope) * AltoGrafica;
+
+    // Elige un intervalo redondo (1, 2, 5, 10...) para que haya unas cuatro líneas de referencia.
+    private static decimal PasoBonito(decimal maximo)
+    {
+        if (maximo <= 0)
+            return 1000m;
+
+        var crudo = (double)maximo / 4;
+        var magnitud = Math.Pow(10, Math.Floor(Math.Log10(crudo)));
+
+        foreach (var m in new[] { 1.0, 2.0, 5.0, 10.0 })
+        {
+            if (m * magnitud >= crudo)
+                return (decimal)(m * magnitud);
+        }
+
+        return (decimal)(10 * magnitud);
+    }
+
+    // Razor reserva la etiqueta <text> dentro de bloques de código, así que los textos del SVG
+    // se generan desde aquí.
+    private static MarkupString Texto(double x, double y, string clase, string ancla, string contenido) =>
+        new($"<text x=\"{F(x)}\" y=\"{F(y)}\" class=\"{clase}\" text-anchor=\"{ancla}\">{System.Net.WebUtility.HtmlEncode(contenido)}</text>");
+
+    // Números con punto decimal sin importar el idioma del sistema (el SVG lo exige).
+    private static string F(double n) => n.ToString("0.##", CultureInfo.InvariantCulture);
+}

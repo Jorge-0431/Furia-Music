@@ -1,0 +1,96 @@
+﻿@page "/nosotros"
+
+<PageTitle>Nosotros | Furia Music</PageTitle>
+
+<div class="text-center my-4">
+    <img src="/images/logo-furia.png" alt="Logo de Furia Music" width="110" class="mb-3" />
+    <h1>Furia Music</h1>
+    <p class="lead text-muted">Instrumentos, salas de ensayo y espacio para grabar, todo en Aguascalientes.</p>
+</div>
+
+<section class="mb-5">
+    <h2>Quiénes somos</h2>
+    <p>
+        En Aguascalientes hay mucha gente tocando, pero no siempre es fácil saber dónde
+        ensayar, dónde grabar o dónde conseguir lo que te falta sin salir de la ciudad.
+        Furia Music junta todo eso en un solo lugar, pensado para la escena local.
+    </p>
+</section>
+
+<section class="mb-5">
+    <h2>Qué hacemos</h2>
+    <div class="row g-3">
+        @foreach (var servicio in servicios)
+        {
+            <div class="col-md-6">
+                <div class="card h-100 text-bg-dark">
+                    <div class="card-body">
+                        <h3 class="h5 card-title">@servicio.Titulo</h3>
+                        <p class="card-text">@servicio.Descripcion</p>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+<section class="mb-5">
+    <h2>¿Para quién es?</h2>
+    <ul class="list-group list-group-flush">
+        @foreach (var perfil in perfiles)
+        {
+            <li class="list-group-item">
+                <strong>@perfil.Nombre.</strong> @perfil.Descripcion
+            </li>
+        }
+    </ul>
+</section>
+
+<section class="mb-5">
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h2 class="h4 card-title">Misión</h2>
+                    <p class="card-text">
+                        Que cualquier músico de Aguascalientes, apenas empiece o lleve años
+                        tocando, encuentre en un solo lugar lo que necesita para sonar:
+                        instrumentos, un cuarto donde ensayar y un espacio para grabar.
+                        Que las ganas de tocar no se queden en idea por falta de equipo
+                        o de un lugar.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h2 class="h4 card-title">Visión</h2>
+                    <p class="card-text">
+                        Ser el primer lugar al que voltea un músico de Aguascalientes cuando
+                        necesita algo, y que de aquí salgan bandas, canciones y proyectos
+                        que antes no tenían dónde arrancar.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@code {
+    private readonly Servicio[] servicios =
+    {
+        new("Tienda", "Instrumentos, accesorios y equipo, para quien ya toca, quien graba o quien apenas empieza."),
+        new("Espacios", "Salas de ensayo y de grabación que reservas por horas, sin trámites largos.")
+    };
+
+    private readonly Perfil[] perfiles =
+    {
+        new("Quien está empezando", "Un lugar accesible para conseguir su primer instrumento, ensayar y grabar sus primeras ideas."),
+        new("Bandas y artistas con camino", "Espacios y equipo confiables para trabajar sin perder tiempo."),
+        new("Proyectos en solitario", "Una sala por horas y equipo a la mano, sin comprometerse con un local propio.")
+    };
+
+    private record Servicio(string Titulo, string Descripcion);
+    private record Perfil(string Nombre, string Descripcion);
+}

@@ -1,0 +1,12 @@
+/* Los botones de demostración se ven igual que las tarjetas de perfil (.login-perfil en app.css). */
+.login-perfil-form {
+    margin: 0;
+}
+
+button.login-perfil {
+    width: 100%;
+    text-align: left;
+    font: inherit;
+    background: transparent;
+    cursor: pointer;
+}

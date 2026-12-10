@@ -1,0 +1,62 @@
+@page "/login"
+
+<PageTitle>Iniciar sesión | Furia Music</PageTitle>
+
+<section class="login-contenedor">
+    <div class="login-card">
+
+        <p class="login-etiqueta">BIENVENIDO DE NUEVO</p>
+        <h1>Inicia sesión</h1>
+        <p class="login-descripcion">
+            Entra a tu cuenta y sigue con tu música.
+        </p>
+
+        <form method="post" action="/auth/login">
+            <div class="login-campo">
+                <label for="correo">Correo electrónico</label>
+                <input id="correo"
+                       name="correo"
+                       type="email"
+                       class="login-input"
+                       placeholder="tu@correo.com"
+                       autocomplete="username"
+                       required />
+            </div>
+
+            <div class="login-campo">
+                <label for="contrasena">Contraseña</label>
+                <input id="contrasena"
+                       name="contrasena"
+                       type="password"
+                       class="login-input"
+                       placeholder="contraseña"
+                       autocomplete="current-password"
+                       required />
+            </div>
+
+            <button type="submit" class="login-boton">
+                Iniciar sesión
+            </button>
+
+            @if (Error)
+            {
+                <p class="login-mensaje" role="alert">
+                    Correo o contraseña incorrectos. Revisa los datos e intenta de nuevo.
+                </p>
+            }
+        </form>
+
+        <p class="login-registro">
+            ¿No tienes cuenta? <a href="/registro">Crear cuenta</a>
+        </p>
+
+        <a href="/" class="login-regresar">Volver al inicio</a>
+    </div>
+</section>
+
+@code {
+    [SupplyParameterFromQuery(Name = "error")]
+    private string? ErrorQuery { get; set; }
+
+    private bool Error => ErrorQuery == "1";
+}

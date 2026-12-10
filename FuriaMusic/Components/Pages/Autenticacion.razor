@@ -1,0 +1,65 @@
+
+@page "/Autenticacion"
+@using Microsoft.AspNetCore.Components
+
+<PageTitle>Iniciar sesión | Furia Music</PageTitle>
+
+<div class="login-container">
+    <div class="login-card">
+
+        <div class="login-header">
+            <h1>FURIA MUSIC</h1>
+            <p>Bienvenido de nuevo</p>
+            <span>Inicia sesión para continuar</span>
+        </div>
+
+        @if (Error)
+        {
+            <div class="login-error">
+                Correo o contraseña incorrectos.
+            </div>
+        }
+
+        <form method="post" action="/auth/login">
+
+            <div class="form-group">
+                <label for="correo">Correo electrónico</label>
+                <input
+                    type="email"
+                    id="correo"
+                    name="correo"
+                    placeholder="correo@ejemplo.com"
+                    autocomplete="username"
+                    required />
+            </div>
+
+            <div class="form-group">
+                <label for="contrasena">Contraseña</label>
+                <input
+                    type="password"
+                    id="contrasena"
+                    name="contrasena"
+                    placeholder="Ingresa tu contraseña"
+                    autocomplete="current-password"
+                    required />
+            </div>
+
+            <button type="submit" class="login-button">
+                Iniciar sesión
+            </button>
+
+        </form>
+
+        <div class="login-footer">
+            <p>Furia Music © 2026</p>
+        </div>
+
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "error")]
+    public string? ErrorQuery { get; set; }
+
+    private bool Error => ErrorQuery == "1";
+}

@@ -1,0 +1,92 @@
+@page "/login"
+@using System.ComponentModel.DataAnnotations
+@rendermode InteractiveServer
+
+
+<PageTitle>Iniciar sesión | Furia Music</PageTitle>
+
+<section class="login-contenedor">
+    <div class="login-card">
+
+        <p class="login-etiqueta">BIENVENIDO DE NUEVO</p>
+        <h1>Inicia sesión</h1>
+        <p class="login-descripcion">
+            Entra a tu cuenta y sigue con tu música.
+        </p>
+
+        <EditForm Model="@usuario" OnValidSubmit="IniciarSesion">
+            <DataAnnotationsValidator />
+
+            <div class="login-campo">
+                <label for="correo">Correo electrónico</label>
+                <InputText id="correo"
+                        class="login-input"
+                        @bind-Value="usuario.Correo"
+                        placeholder="tu@correo.com" />
+                <ValidationMessage For="@(() => usuario.Correo)" />
+            </div>
+
+            <div class="login-campo">
+                <label for="contrasena">Contraseña</label>
+                <InputText id="contrasena"
+                        class="login-input"
+                        type="password"
+                        @bind-Value="usuario.Contrasena"
+                        placeholder="contraseña" />
+                <ValidationMessage For="@(() => usuario.Contrasena)" />
+            </div>
+
+            <button type="submit" class="login-boton">
+                Iniciar sesión
+            </button>
+
+            @if (!string.IsNullOrEmpty(mensaje))
+            {
+                <p class="login-mensaje">@mensaje</p>
+            }
+        </EditForm>
+
+        <div class="login-demo">
+            <p class="login-demo-titulo">Modo demostración</p>
+
+            <a href="/panel/admin" class="login-perfil">
+                <strong>Administrador</strong>
+                <span>Ve ventas y reservas, y aprueba los espacios nuevos.</span>
+            </a>
+            <a href="/panel/cliente" class="login-perfil">
+                <strong>Cliente</strong>
+                <span>Compra artículos y reserva salas de ensayo.</span>
+            </a>
+            <a href="/panel/anfitrion" class="login-perfil">
+                <strong>Dueño de espacio</strong>
+                <span>Renta su sala por Furia Music y recibe clientes de la plataforma.</span>
+            </a>
+        </div>
+
+        <p class="login-registro">
+            ¿No tienes cuenta? <a href="/registro">Crear cuenta</a>
+        </p>
+
+        <a href="/" class="login-regresar">Volver al inicio</a>
+    </div>
+</section>
+
+@code {
+    private DatosLogin usuario = new();
+    private string mensaje = "";
+
+    private void IniciarSesion()
+    {
+        mensaje = "Formulario listo. Falta conectar la autenticación.";
+    }
+
+    private class DatosLogin
+    {
+        [Required(ErrorMessage = "Ingresa tu correo.")]
+        [EmailAddress(ErrorMessage = "Ingresa un correo válido.")]
+        public string Correo { get; set; } = "";
+
+        [Required(ErrorMessage = "Ingresa tu contraseña.")]
+        public string Contrasena { get; set; } = "";
+    }
+}

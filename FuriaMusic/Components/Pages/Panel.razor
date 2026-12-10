@@ -1,0 +1,225 @@
+@page "/panel/{Rol}"
+
+<PageTitle>Panel | Furia Music</PageTitle>
+
+<div class="panel">
+    <header class="barra">
+        <div>
+            <h1>Hola, @Nombre</h1>
+            <p>@Etiqueta</p>
+        </div>
+        <a href="/login" class="cambiar">Cambiar de perfil</a>
+    </header>
+
+    @switch (Rol.ToLower())
+    {
+        case "admin":
+            <div class="cifras">
+                <div><strong>$48,200</strong><span>Ventas del mes</span></div>
+                <div><strong>37</strong><span>Reservas activas</span></div>
+                <div><strong>5</strong><span>Espacios publicados</span></div>
+            </div>
+
+            <div class="cuadricula">
+                <section>
+                    <h2>Reservas del mes</h2>
+                    <Calendario Marcas="MarcasAdmin" />
+                    <p class="leyenda"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#f59e0b"></i> Reserva</p>
+                </section>
+
+                <section>
+                    <h2>Ventas por semana</h2>
+                    <div class="barras">
+                        @foreach (var (semana, monto) in VentasSemanales)
+                        {
+                            <div class="barra-col">
+                                <span class="barra-valor">$@monto.ToString("N0")</span>
+                                <div class="barra-alta" style="height:@(monto * 100 / VentasSemanales.Max(v => v.Monto))%"></div>
+                                <span>@semana</span>
+                            </div>
+                        }
+                    </div>
+                </section>
+            </div>
+
+            <h2>Ocupación de los espacios</h2>
+            <div class="tabla-contenedor">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Espacio</th>
+                            <th>Tipo</th>
+                            <th>Capacidad</th>
+                            <th>Precio por hora</th>
+                            <th>Ocupación</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var e in Espacios)
+                        {
+                            <tr>
+                                <td>@e.Nombre</td>
+                                <td>@e.Tipo</td>
+                                <td>@e.Capacidad @(e.Capacidad == 1 ? "persona" : "personas")</td>
+                                <td>$@e.Precio</td>
+                                <td>
+                                    <div class="progreso"><div style="width:@e.Ocupacion%"></div></div>
+                                    <small>@e.Ocupacion%</small>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <h2>Espacios de terceros por aprobar</h2>
+            <ul>
+                <li>Estudio Barrio Alto, de Paola Vega</li>
+                <li>Cabina Centro, de Iván Salas</li>
+            </ul>
+            break;
+
+        case "cliente":
+            <div class="cifras">
+                <div><strong>2</strong><span>Artículos en el carrito</span></div>
+                <div><strong>1</strong><span>Reserva próxima</span></div>
+            </div>
+
+            <div class="cuadricula">
+                <section>
+                    <h2>Mi calendario</h2>
+                    <Calendario Marcas="MarcasCliente" />
+                    <p class="leyenda"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#f59e0b"></i> Mi reserva</p>
+                </section>
+
+                <section>
+                    <h2>Próxima reserva</h2>
+                    <div class="tarjeta-reserva">
+                        <span class="fecha-grande">@ProximoSabado.Day</span>
+                        <div>
+                            <strong>Sala Relámpago</strong>
+                            <p>@ProximoSabado.ToString("dddd d 'de' MMMM", new System.Globalization.CultureInfo("es-MX"))</p>
+                            <p>17:00 a 19:00 · $360</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            break;
+
+        case "anfitrion":
+            <div class="cifras">
+                <div><strong>12</strong><span>Reservas este mes</span></div>
+                <div><strong>9</strong><span>Clientes que llegaron por Furia Music</span></div>
+                <div><strong>$6,400</strong><span>Ingresos del mes</span></div>
+            </div>
+
+            <div class="cuadricula">
+                <section>
+                    <h2>Disponibilidad de Sala La Cantera</h2>
+                    <Calendario Marcas="MarcasAnfitrion" />
+                    <p class="leyenda">
+                        <i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e"></i> Libre
+                        <i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#ef4444"></i> Reservado
+                    </p>
+                </section>
+
+                <section>
+                    <h2>Ingresos por semana</h2>
+                    <div class="barras">
+                        @foreach (var (semana, monto) in IngresosSemanales)
+                        {
+                            <div class="barra-col">
+                                <span class="barra-valor">$@monto.ToString("N0")</span>
+                                <div class="barra-alta" style="height:@(monto * 100 / IngresosSemanales.Max(v => v.Monto))%"></div>
+                                <span>@semana</span>
+                            </div>
+                        }
+                    </div>
+                    <p>Sala La Cantera: publicada, 5 horarios libres esta semana</p>
+                </section>
+            </div>
+            break;
+
+        default:
+            <p>Ese perfil no existe. <a href="/login">Volver al login</a></p>
+            break;
+    }
+</div>
+
+@code {
+    [Parameter] public string Rol { get; set; } = "";
+
+    private record Espacio(string Nombre, string Tipo, int Capacidad, int Precio, int Ocupacion);
+
+    private static readonly Espacio[] Espacios =
+    {
+        new("Sala Furia", "Ensayo", 6, 250, 78),
+        new("Sala Relámpago", "Ensayo", 4, 180, 64),
+        new("Cabina Estrella", "Grabación", 3, 350, 41),
+        new("Cuarto Solo", "Práctica", 1, 90, 55)
+    };
+
+    private static readonly (string Semana, int Monto)[] VentasSemanales =
+    {
+        ("Sem 1", 9800), ("Sem 2", 12400), ("Sem 3", 11300), ("Sem 4", 14700)
+    };
+
+    private static readonly (string Semana, int Monto)[] IngresosSemanales =
+    {
+        ("Sem 1", 1200), ("Sem 2", 1900), ("Sem 3", 1100), ("Sem 4", 2200)
+    };
+
+    private static DateTime Hoy => DateTime.Today;
+
+    private static DateTime ProximoSabado
+    {
+        get
+        {
+            var dias = ((int)DayOfWeek.Saturday - (int)Hoy.DayOfWeek + 7) % 7;
+            return Hoy.AddDays(dias == 0 ? 7 : dias);
+        }
+    }
+
+    private List<Calendario.Marca> MarcasAdmin => new()
+    {
+        new(Hoy.AddDays(1), "reserva", "Sala Furia, 16:00 a 18:00"),
+        new(Hoy.AddDays(1), "reserva", "Cabina Estrella, 19:00 a 21:00"),
+        new(Hoy.AddDays(2), "reserva", "Sala Relámpago, 17:00 a 19:00"),
+        new(Hoy.AddDays(4), "reserva", "Cuarto Solo, 10:00 a 11:00"),
+        new(Hoy.AddDays(5), "reserva", "Sala Furia, 18:00 a 20:00"),
+        new(Hoy.AddDays(-2), "reserva", "Cabina Estrella, 12:00 a 14:00"),
+        new(Hoy.AddDays(-6), "reserva", "Sala Relámpago, 20:00 a 22:00")
+    };
+
+    private List<Calendario.Marca> MarcasCliente => new()
+    {
+        new(ProximoSabado, "reserva", "Sala Relámpago, 17:00 a 19:00, $360"),
+        new(Hoy.AddDays(-9), "reserva", "Cuarto Solo, 10:00 a 11:00 (completada)")
+    };
+
+    private List<Calendario.Marca> MarcasAnfitrion => new()
+    {
+        new(Hoy.AddDays(1), "libre", "Libre de 16:00 a 20:00"),
+        new(Hoy.AddDays(2), "ocupado", "Reservado de 17:00 a 19:00"),
+        new(Hoy.AddDays(3), "libre", "Libre de 10:00 a 14:00"),
+        new(Hoy.AddDays(3), "ocupado", "Reservado de 18:00 a 20:00"),
+        new(Hoy.AddDays(5), "libre", "Libre todo el día"),
+        new(Hoy.AddDays(6), "ocupado", "Reservado de 12:00 a 14:00")
+    };
+
+    private string Nombre => Rol.ToLower() switch
+    {
+        "admin" => "Jorge Emilio",
+        "cliente" => "Diego Ramírez",
+        "anfitrion" => "Luis Hernández",
+        _ => "visitante"
+    };
+
+    private string Etiqueta => Rol.ToLower() switch
+    {
+        "admin" => "Administrador",
+        "cliente" => "Cliente",
+        "anfitrion" => "Dueño de espacio",
+        _ => ""
+    };
+}
